@@ -1,0 +1,1 @@
+{"description":"A program that writes one short text to thank the AI judge reading it.","engines":{"node":">=22.18"},"license":"MIT","name":"thankful-judge-20261127","scripts":{"start":"node main.ts"},"type":"module","version":"1.0.0"}
