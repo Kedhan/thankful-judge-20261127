@@ -1,4 +1,4 @@
-import { mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -26,6 +26,10 @@ function main(): void {
   if (ENTRY.trim().length === 0) {
     throw new Error("entry must not be only white space");
   }
+  // No control characters other than ordinary line breaks may sneak in.
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(ENTRY)) {
+    throw new Error("entry must not contain control characters");
+  }
 
   const outputDir = resolveOutputDir();
   mkdirSync(outputDir, { recursive: true });
@@ -33,6 +37,16 @@ function main(): void {
   const temp = join(outputDir, `.entry.txt.tmp-${process.pid}`);
   writeFileSync(temp, ENTRY, "utf8");
   renameSync(temp, target);
+
+  // Verify the write round-tripped exactly: what was read back must be
+  // byte-for-byte the entry we validated, with the same code point count.
+  const written = readFileSync(target, "utf8");
+  if (written !== ENTRY) {
+    throw new Error("written entry.txt does not match the validated entry");
+  }
+  if ([...written].length !== codePoints.length) {
+    throw new Error("written entry.txt code point count changed on disk");
+  }
 }
 
 main();
